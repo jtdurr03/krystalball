@@ -1,0 +1,36 @@
+[project]
+name = "krystalball2"
+version = "0.1.0"
+description = "News-driven paper trading bot that posts simulated daily updates to X (Twitter)."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Jacob Durr" }]
+dependencies = [
+  "pydantic>=2.7",
+  "pydantic-settings>=2.2",
+  "SQLAlchemy>=2.0",
+  "feedparser>=6.0",
+  "python-dotenv>=1.0",
+  "yfinance>=0.2.40",
+  "pandas>=2.0",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.0",
+  "ruff>=0.5",
+]
+
+[project.scripts]
+krystalball2 = "krystalball2.main:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]

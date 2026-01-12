@@ -1,0 +1,4 @@
+2026-01-11 22:45:58,021 INFO krystalball2.scheduler.runner: run_start type=decision asof=2026-01-11 dry_run=True
+2026-01-11 22:46:21,724 WARNING krystalball2.scheduler.runner: nlp_error run_id=6 AttributeError: 'NLPResult' object has no attribute 'items_scanned'
+2026-01-11 22:46:21,737 WARNING krystalball2.scheduler.runner: trade_error run_id=6 AttributeError: 'StrategyConfig' object has no attribute 'lookback_days'
+2026-01-11 22:46:21,765 INFO krystalball2.scheduler.runner: run_end run_id=6 type=decision asof=2026-01-11 status=warning
