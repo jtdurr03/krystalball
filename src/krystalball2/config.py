@@ -290,6 +290,14 @@ class NLPConfig(BaseModel):
 
 
 class StrategyConfig(BaseModel):
+    # Whether execution is allowed to buy fractional shares.
+    # True is convenient for ETFs in paper trading; set False to force whole shares.
+    allow_fractional_shares: bool = True
+
+    # How many calendar days of price history the strategy can use
+    # (default chosen to keep the MVP stable)
+    lookback_days: int = 30
+
     name: StrategyName = StrategyName.BASELINE_TREND
 
     momentum_lookback_days: int = 20

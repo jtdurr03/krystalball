@@ -645,7 +645,6 @@ def _execute_trades(
                 qty=0.0,
                 avg_cost=0.0,
                 last_mark=None,
-                updated_at=_now_utc(),
             )
             session.add(p)
             session.flush()
@@ -668,7 +667,6 @@ def _execute_trades(
             else:
                 p.qty = float(new_qty)
 
-        p.updated_at = _now_utc()
 
         tr = Transaction(
             account_id=account_id,
@@ -1082,20 +1080,15 @@ def run_cycle(
                         asof_date=asof_day,
                         post_type=run_type.value,
                         status="draft",
-                        platform="x",
                         content_hash=h,
                         tweet_ids=None,
                         last_error=None,
-                        posted_at=None,
-                        updated_at=_now_utc(),
                     )
                     s.add(p)
                 else:
                     p.run_id = int(run_id)
                     p.status = "draft"
-                    p.platform = "x"
                     p.content_hash = h
-                    p.updated_at = _now_utc()
 
             note_parts.append("post_draft=1")
         except Exception as e:

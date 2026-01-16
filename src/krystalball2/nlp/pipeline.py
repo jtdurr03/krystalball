@@ -36,6 +36,9 @@ from krystalball2.db.models import DailyEntitySignal, Entity, NewsEntityMention,
 
 @dataclass(frozen=True)
 class NLPResult:
+    # How many news/items were scanned during NLP extraction
+    items_scanned: int = 0
+
     asof_date: date
     news_items_scanned: int
     mentions_inserted: int

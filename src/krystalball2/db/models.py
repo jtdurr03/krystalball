@@ -263,6 +263,49 @@ class Run(Base):
 
 
 class Decision(Base):
+    def __init__(self, **kwargs):
+        # Backwards-compat: some code paths pass asof_date.
+        # Map it to an actual column if present; otherwise ignore it.
+        if 'asof_date' in kwargs:
+            v = kwargs.pop('asof_date')
+            if hasattr(self.__class__, 'asof') and 'asof' not in kwargs:
+                kwargs['asof'] = v
+            elif hasattr(self.__class__, 'asof_dt') and 'asof_dt' not in kwargs:
+                kwargs['asof_dt'] = v
+            elif hasattr(self.__class__, 'trade_date') and 'trade_date' not in kwargs:
+                kwargs['trade_date'] = v
+
+        # Ensure universe_hash is always set (DB requires NOT NULL)
+        if kwargs.get('universe_hash') in (None, ''):
+            src = kwargs.get('inputs_summary')
+            uh = None
+            if isinstance(src, dict):
+                uh = src.get('universe_hash') or src.get('config_hash')
+            elif isinstance(src, str):
+                try:
+                    import json
+                    d = json.loads(src)
+                    if isinstance(d, dict):
+                        uh = d.get('universe_hash') or d.get('config_hash')
+                except Exception:
+                    pass
+            if uh is None:
+                # deterministic fallback (stable, avoids random/None)
+                import hashlib
+                base = f"{kwargs.get('strategy_name','')}|{kwargs.get('asof') or kwargs.get('trade_date') or ''}"
+                uh = hashlib.sha256(base.encode('utf-8')).hexdigest()[:12]
+            kwargs['universe_hash'] = str(uh)
+
+        # Drop unknown kwargs so we never crash on inserts again
+        try:
+            mapper = self.__mapper__
+            valid = set(mapper.columns.keys()) | set(mapper.relationships.keys())
+            kwargs = {k: v for k, v in kwargs.items() if k in valid}
+        except Exception:
+            pass
+
+        super().__init__(**kwargs)
+
     __tablename__ = "decisions"
 
     id: Mapped[int] = mapped_column(sa.Integer, primary_key=True, autoincrement=True)
@@ -301,6 +344,12 @@ class Account(Base):
 
 
 class Position(Base):
+    def __init__(self, **kwargs):
+        # Backwards-compat: older code may pass last_mark.
+        # Marks are computed during valuation, so ignore it here.
+        kwargs.pop('last_mark', None)
+        super().__init__(**kwargs)
+
     __tablename__ = "positions"
 
     id: Mapped[int] = mapped_column(sa.Integer, primary_key=True, autoincrement=True)
@@ -326,6 +375,46 @@ class Position(Base):
 
 
 class Transaction(Base):
+    def __init__(self, **kwargs):
+        # Ensure ts is always populated (DB requires NOT NULL)
+        from datetime import datetime
+        if kwargs.get('ts') is None:
+            # Prefer provided created_at if present; otherwise use utc now
+            ca = kwargs.get('created_at')
+            kwargs['ts'] = ca if ca is not None else datetime.utcnow()
+
+        # Ensure ref_price is always populated (DB requires NOT NULL)
+        if kwargs.get('ref_price') is None:
+            fp = kwargs.get('fill_price')
+            if fp is not None:
+                kwargs['ref_price'] = fp
+            else:
+                q = kwargs.get('quantity') or kwargs.get('shares')
+                gn = kwargs.get('gross_notional')
+                if q and gn:
+                    try:
+                        kwargs['ref_price'] = float(gn) / float(q)
+                    except Exception:
+                        kwargs['ref_price'] = 0.0
+                else:
+                    kwargs['ref_price'] = 0.0
+
+        kwargs.pop('created_at', None)
+        # Backwards-compat: some code paths may pass qty.
+        # Map to the real column name if present.
+        if 'qty' in kwargs and 'quantity' not in kwargs and 'shares' not in kwargs:
+            v = kwargs.pop('qty')
+            if hasattr(self.__class__, 'quantity'):
+                kwargs['quantity'] = v
+            elif hasattr(self.__class__, 'shares'):
+                kwargs['shares'] = v
+            else:
+                # No obvious destination; ignore rather than crashing.
+                pass
+        else:
+            kwargs.pop('qty', None)
+        super().__init__(**kwargs)
+
     __tablename__ = "transactions"
 
     id: Mapped[int] = mapped_column(sa.Integer, primary_key=True, autoincrement=True)

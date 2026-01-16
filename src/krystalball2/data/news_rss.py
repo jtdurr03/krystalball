@@ -137,7 +137,7 @@ def upsert_news_items(session, records: list[NewsItemRecord]) -> int:
                     NewsItem.source == r.source,
                     NewsItem.guid == r.guid,
                 )
-            ).scalar_one_or_none()
+            ).scalars().first()
         else:
             existing = session.execute(
                 sa.select(NewsItem.id).where(
@@ -146,7 +146,7 @@ def upsert_news_items(session, records: list[NewsItemRecord]) -> int:
                     NewsItem.title == r.title,
                     NewsItem.published_at.is_(r.published_at) if r.published_at is None else (NewsItem.published_at == r.published_at),
                 )
-            ).scalar_one_or_none()
+            ).scalars().first()
 
         if existing is not None:
             continue
